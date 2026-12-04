@@ -1,0 +1,55 @@
+{
+  "name": "rtl-audit",
+  "version": "0.1.0",
+  "description": "Find right-to-left layout bugs in a rendered page: Arabic, Hebrew, Persian and Urdu sites checked in a real browser.",
+  "main": "./src/index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "rtl",
+    "arabic",
+    "hebrew",
+    "persian",
+    "urdu",
+    "bidi",
+    "i18n",
+    "accessibility",
+    "playwright",
+    "audit",
+    "lint",
+    "right-to-left"
+  ],
+  "author": "Saud Alsulami",
+  "license": "MIT",
+  "dependencies": {
+    "playwright-core": "^1.65.2"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "types": "./index.d.ts",
+  "bin": {
+    "rtl-audit": "bin/rtl-audit.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "index.d.ts"
+  ],
+  "engines": {
+    "node": ">=18.18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ijeffreyboyi-dot/rtl-audit.git"
+  },
+  "homepage": "https://github.com/ijeffreyboyi-dot/rtl-audit#readme",
+  "bugs": {
+    "url": "https://github.com/ijeffreyboyi-dot/rtl-audit/issues"
+  }
+}

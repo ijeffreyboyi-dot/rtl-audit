@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body{margin:0;font-family:sans-serif}
+  .note{text-align:start}
+  .drawer{position:absolute;top:0;inset-inline-start:0;width:200px;height:50px;background:#eee}
+  [dir=rtl] .arrow-right{transform:scaleX(-1)}
+  .arrow-right{display:inline-block;width:12px;height:12px}
+</style></head>
+<body>
+  <h1>مرحبا بكم في متجرنا</h1>
+  <p class="note">هذا النص محاذى بشكل صحيح</p>
+  <p>نص مع <strong>تأكيد</strong> هنا</p>
+  <p>اتصل بنا على <bdi>+966 50 123 4567</bdi> في أي وقت</p>
+  <form>
+    <input type="email" dir="ltr" placeholder="name@example.com">
+    <input type="text" placeholder="اكتب اسمك">
+  </form>
+  <a href="#">التالي <svg class="icon arrow-right" viewBox="0 0 10 10"><path d="M0 5h10"/></svg></a>
+  <div class="drawer">قائمة</div>
+</body></html>
