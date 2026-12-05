@@ -15,16 +15,20 @@ export function parseViewport(v) {
   if (typeof v === 'object') return v;
   if (VIEWPORTS[v]) return VIEWPORTS[v];
   const m = /^(\d+)x(\d+)$/.exec(String(v));
-  if (m) return { name: v, width: Number(m[1]), height: Number(m[2]) };
+  if (m && Number(m[1]) > 0 && Number(m[2]) > 0) return { name: v, width: Number(m[1]), height: Number(m[2]) };
   throw new Error(`Unknown viewport "${v}". Use mobile, tablet, desktop or WIDTHxHEIGHT.`);
 }
 
 /** Accept a URL or a local HTML file path. */
 export function toUrl(target) {
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(target)) return target;
-  if (/^localhost(:\d+)?(\/|$)/.test(target)) return 'http://' + target;
+  if (/^(localhost|127(\.\d{1,3}){3}|0\.0\.0\.0|\[::1\])(:\d+)?([/?#]|$)/i.test(target)) return 'http://' + target;
   const p = resolve(target);
   if (existsSync(p)) return pathToFileURL(p).href;
+  // A bare host such as example.sa or 10.0.0.5:8080, but not a missing local .html file.
+  if (!/\.x?html?$/i.test(target) && /^([a-z0-9-]+\.)+[a-z0-9-]{2,}(:\d+)?([/?#]|$)/i.test(target)) {
+    return 'https://' + target;
+  }
   throw new Error(`"${target}" is not a URL and no such file exists.`);
 }
 
@@ -71,7 +75,11 @@ export async function audit(target, options = {}) {
       const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
       const page = await context.newPage();
       try {
-        await page.goto(url, { waitUntil: 'load', timeout: options.timeout ?? 30000 });
+        const response = await page.goto(url, { waitUntil: 'load', timeout: options.timeout ?? 30000 });
+        // A 404 or 500 page is not the page the user meant to audit; report it as a failed load.
+        if (response && response.status() >= 400) {
+          throw new Error(`server answered HTTP ${response.status()} for ${url}`);
+        }
         await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
         if (options.forceRtl) {
           await page.evaluate(() => {
@@ -85,22 +93,53 @@ export async function audit(target, options = {}) {
         let screenshot;
         if (options.screenshots) {
           await page.evaluate((findings) => {
-            const layer = document.createElement('div');
-            layer.setAttribute('data-rtl-audit', '');
-            layer.style.cssText = 'position:absolute;inset:0 auto auto 0;width:0;height:0;z-index:2147483647;pointer-events:none';
+            // Custom element names and !important inline styles, so the page's own CSS
+            // (even rules marked !important) cannot hide or restyle the overlay.
+            const css = (el, rules) => {
+              for (const [k, v] of Object.entries(rules)) el.style.setProperty(k, String(v), 'important');
+            };
+            const base = { all: 'initial', display: 'block', position: 'absolute', 'pointer-events': 'none', direction: 'ltr' };
+            const pageWidth = Math.max(document.documentElement.scrollWidth, document.documentElement.clientWidth);
+            const layer = document.createElement('rtl-audit-layer');
+            css(layer, { ...base, left: '0px', top: '0px', width: '0px', height: '0px', 'z-index': 2147483647 });
             findings.forEach((f) => {
               if (!f.box) return;
-              const b = document.createElement('div');
               const c = f.severity === 'error' ? '#e5484d' : '#f5a623';
-              b.style.cssText = `position:absolute;left:${f.box.x}px;top:${f.box.y}px;width:${Math.max(f.box.width, 6)}px;height:${Math.max(f.box.height, 6)}px;outline:3px solid ${c};background:${c}22;direction:ltr`;
-              const tag = document.createElement('span');
-              tag.textContent = f.rule;
-              const nearRight = f.box.x + 180 > document.documentElement.clientWidth;
-              tag.style.cssText = `position:absolute;${nearRight ? 'right' : 'left'}:-3px;top:-20px;background:${c};color:#fff;font:bold 11px/15px system-ui;padding:1px 5px;border-radius:3px;white-space:nowrap`;
-              b.appendChild(tag);
-              layer.appendChild(b);
+              const box = document.createElement('rtl-audit-box');
+              css(box, {
+                ...base,
+                left: `${f.box.x}px`,
+                top: `${f.box.y}px`,
+                width: `${Math.max(f.box.width, 6)}px`,
+                height: `${Math.max(f.box.height, 6)}px`,
+                outline: `3px solid ${c}`,
+                'background-color': `${c}22`,
+              });
+              const label = document.createElement('rtl-audit-label');
+              label.textContent = f.rule;
+              css(label, {
+                ...base,
+                top: `${Math.max(f.box.y - 19, 0)}px`,
+                'background-color': c,
+                color: '#fff',
+                font: 'bold 11px/15px system-ui, sans-serif',
+                padding: '1px 5px',
+                'border-radius': '3px',
+                'white-space': 'nowrap',
+              });
+              layer.append(box, label);
+              // Keep the label inside the page: start at the box's left edge, clamped to the page width.
+              const left = Math.min(Math.max(f.box.x, 0), Math.max(pageWidth - label.offsetWidth - 2, 0));
+              css(label, { left: `${left}px` });
             });
-            document.body.appendChild(layer);
+            // Attach to <html>: a positioned or offset <body> would shift every box.
+            document.documentElement.appendChild(layer);
+            // Labels are measured after the layer is in the document.
+            for (const label of layer.querySelectorAll('rtl-audit-label')) {
+              const box = label.previousElementSibling;
+              const x = parseFloat(box.style.getPropertyValue('left'));
+              css(label, { left: `${Math.min(Math.max(x, 0), Math.max(pageWidth - label.offsetWidth - 2, 0))}px` });
+            }
           }, result.findings);
           screenshot = (await page.screenshot({ fullPage: true, type: 'png' })).toString('base64');
         }
@@ -118,7 +157,10 @@ export async function audit(target, options = {}) {
   for (const { viewport, findings } of perViewport) {
     for (const f of findings) {
       const key = `${f.rule}|${f.selector}`;
-      if (merged.has(key)) merged.get(key).viewports.push(viewport.name);
+      if (merged.has(key)) {
+        const seen = merged.get(key).viewports;
+        if (!seen.includes(viewport.name)) seen.push(viewport.name);
+      }
       else merged.set(key, { ...f, viewports: [viewport.name] });
     }
   }

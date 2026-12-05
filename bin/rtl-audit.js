@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { writeFileSync, readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { audit, launchBrowser } from '../src/audit.js';
+import { audit, launchBrowser, parseViewport } from '../src/audit.js';
 import { RULES } from '../src/checks.js';
 import { formatText, formatJson, formatHtml } from '../src/report.js';
 
@@ -75,6 +75,17 @@ if (!['error', 'warning', 'none'].includes(o['fail-on'])) {
   console.error('--fail-on must be error, warning or none');
   process.exit(2);
 }
+try {
+  (o.viewport || []).forEach(parseViewport);
+} catch (e) {
+  console.error(e.message);
+  process.exit(2);
+}
+const timeout = o.timeout === undefined ? undefined : Number(o.timeout);
+if (timeout !== undefined && !(Number.isFinite(timeout) && timeout > 0)) {
+  console.error('--timeout must be a positive number of milliseconds');
+  process.exit(2);
+}
 const ignore = o.ignore ? o.ignore.split(',').map((s) => s.trim()).filter(Boolean) : [];
 const unknown = ignore.filter((r) => !RULES[r]);
 if (unknown.length) {
@@ -101,7 +112,7 @@ try {
           viewports: o.viewport,
           ignore,
           screenshots: !!o.html,
-          timeout: o.timeout ? Number(o.timeout) : undefined,
+          timeout,
         }),
       );
     } catch (e) {

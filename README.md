@@ -12,13 +12,13 @@ Static linters read your CSS. This tool checks the rendered page, so it also cat
 $ npx rtl-audit https://example.sa
 
 https://example.sa
-   1 error   letter-spacing-arabic  Arabic text has letter-spacing: 2px, which pulls joined letters apart.
-       body > h1.title  [mobile, desktop]
-       “مرحبا بكم في متجرنا”
-       fix: Set letter-spacing: normal for Arabic-script text (for example with :lang(ar) or [dir="rtl"]).
-   2 warning unisolated-ltr  "+966 50 123 4567" sits inside right-to-left text without isolation, ...
+   1 error   missing-dir  Page is lang="ar" but <html> has no dir attribute.
+       html  [mobile, desktop]
+       fix: Add dir="rtl" to <html>. CSS direction alone does not flip table columns, form controls or screen-reader order.
+   2 warning unisolated-ltr  "+966 50 123 4567" is drawn out of order (its first character appears after its last), because it is not isolated from the right-to-left text around it.
        body > p.contact
-       fix: Wrap it in <bdi> or <span dir="ltr">.
+       “اتصل بنا على +966 50 123 4567 في أي وقت”
+       fix: Wrap it in <bdi> or give it dir="ltr".
 
 1 error, 1 warning
 ```
@@ -70,13 +70,13 @@ Exit codes: `0` clean, `1` problems at or above `--fail-on`, `2` a page could no
 | --- | --- | --- |
 | `missing-dir` | error | The page is Arabic/Hebrew/Persian/Urdu (by `lang` or by its text), but `<html>` has no `dir` attribute. CSS `direction` alone doesn't flip tables, form controls or screen-reader order. |
 | `horizontal-overflow` | error | Elements stick out on the scrollable side, so the page scrolls sideways. A common case is an off-canvas menu hidden with `left: -300px`, which works in LTR and leaks in RTL. Overflow on the side that can't be scrolled to is ignored. |
-| `letter-spacing-arabic` | error | `letter-spacing` on Arabic-script text. Arabic letters join to each other, and spacing breaks the joins. |
+| `letter-spacing-arabic` | warning | `letter-spacing` on Arabic-script text. Chrome and Firefox ignore it for Arabic, but Safari still spaces the letters apart and breaks their joins. |
 | `rtl-field-in-ltr` | error | A text field holding or prompting for RTL text whose direction is `ltr`, so typed text looks scrambled. |
 | `physical-text-align` | warning | RTL text forced to `text-align: left` instead of `start`. |
 | `italic-arabic` | warning | Arabic text set in italic, which browsers fake by slanting the glyphs. |
 | `ltr-field-in-rtl` | warning | Email, phone and URL fields that inherit RTL, so `+`, `@` and `/` jump to the wrong end while typing. |
-| `unisolated-ltr` | warning | A phone number, email or URL inside RTL text without `<bdi>` or `dir="ltr"`, which the bidi algorithm can reorder (`+966…` shows up as `966…+`). |
-| `unmirrored-icon` | warning | Arrow, chevron, back or next icons that aren't flipped in RTL. |
+| `unisolated-ltr` | warning | A phone number, email or URL that the browser actually draws out of order inside RTL text (`+966…` shows up as `966…+`). rtl-audit measures where the first and last characters land, so text that already displays correctly is not reported. |
+| `unmirrored-icon` | warning | Arrow, chevron, back or next icons that point the same way in RTL as in LTR. Icons turned up or down, flipped, rotated 180°, or already oriented differently for RTL are not reported. |
 
 Found a bug pattern that isn't listed? [Open an issue](../../issues) with a minimal HTML page that shows it.
 

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  svg, img, i, span { display:inline-block; width:16px; height:16px; }
+  .down { transform: rotate(90deg); }
+  .turned { transform: rotate(180deg); }
+  .flip-inner svg { transform: scaleX(-1); }
+  .scale-prop { scale: -1 1; }
+  .rotate-y { rotate: y 180deg; }
+  [dir="ltr"] .prev svg { transform: rotate(180deg); }
+</style></head>
+<body>
+  <p>أيقونات</p>
+  <svg id="rotated-down" class="down"><use href="#svg-arrow-right"></use></svg>
+  <svg id="turned" class="chevron-right turned"></svg>
+  <span id="flip-inner" class="icon-arrow-left flip-inner"><svg></svg></span>
+  <svg id="plain" class="arrow-right"><use href="#svg-arrow-right"></use></svg>
+  <img id="scale-prop" class="scale-prop" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="next arrow">
+  <i id="rotate-y" class="chevron-left rotate-y"></i>
+  <a class="prev" href="#"><svg id="ltr-only-turn" class="related-icon arrow-right"><use href="#svg-arrow-right"></use></svg> السابق</a>
+</body></html>
